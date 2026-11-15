@@ -1,9 +1,11 @@
 name: Release
 
 # Publishing a GitHub release tagged vX.Y.Z publishes that version to npm and
-# the MCP registry. No stored secrets: npm accepts this workflow as a trusted
-# publisher (configured on npmjs.com) and the registry accepts GitHub OIDC for
-# io.github.mastalier1997/*. The Cloudflare Worker is still deployed by hand.
+# the MCP registry and deploys the Cloudflare Worker. npm accepts this workflow
+# as a trusted publisher (configured on npmjs.com) and the registry accepts
+# GitHub OIDC for io.github.mastalier1997/*. The Worker deploy uses the repo
+# secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Each step skips what
+# is already published, so "Run workflow" safely redoes a partial release.
 
 on:
   release:
@@ -65,7 +67,14 @@ jobs:
 
       - name: Publish to the MCP registry
         working-directory: packages/mcp-server
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.mastalier1997%2Faustria-property/versions/$VERSION")
+          if [ "$status" = "200" ]; then
+            echo "$VERSION is already in the MCP registry, skipping"
+            exit 0
+          fi
           curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
           # The registry checks the npm package, which can take a moment to appear.
@@ -75,3 +84,18 @@ jobs:
             sleep 30
           done
           exit 1
+
+      - name: Deploy the Cloudflare Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN is not set, skipping the Worker deploy"
+            exit 0
+          fi
+          pnpm --filter @austria-property/worker run deploy
+          sleep 5
+          curl -fsS https://austria-property-mcp.jan-mastalier.workers.dev/health | tee /dev/stderr | grep -q "\"$VERSION\""

@@ -4,15 +4,13 @@ How to publish the MCP server to npm, deploy the hosted endpoint on Cloudflare W
 
 ## Every release from GitHub (works from a phone)
 
-`.github/workflows/release.yml` publishes to npm and the MCP registry when a GitHub release is published. It needs no stored secrets.
+`.github/workflows/release.yml` publishes to npm and the MCP registry and deploys the Cloudflare Worker when a GitHub release is published.
 
-One-time setup: on npmjs.com, open the `austria-property-mcp` package, then Settings → Trusted Publisher → GitHub Actions, with user `mastalier1997`, repository `austria-property-mcp` and workflow `release.yml`.
+One-time setup: on npmjs.com, open the `austria-property-mcp` package, then Settings → Trusted Publisher → GitHub Actions, with user `mastalier1997`, repository `austria-property-mcp` and workflow `release.yml`. For the Worker, create a Cloudflare API token from the "Edit Cloudflare Workers" template and add it, with the account ID, as the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (without them the deploy step is skipped).
 
 1. Bump the versions as in step 1 below, commit and push to `main`.
 2. On GitHub: Releases → Draft a new release → tag `vX.Y.Z` on `main` (must equal the package version), paste the changelog entry, Publish release.
-3. Watch it under Actions. It runs the checks, skips npm if that version is already there, and retries the registry publish while npm catches up. A rerun can also be started there (Run workflow).
-
-The Cloudflare Worker is not deployed by the workflow; run `pnpm run deploy` in `packages/worker` from a PC when the hosted endpoint should report the new version.
+3. Watch it under Actions. It runs the checks, publishes to npm, retries the registry publish while npm catches up, deploys the Worker and checks that `/health` reports the new version. Each step skips what is already published, so Run workflow there redoes a partial release.
 
 ## Every release (quick)
 
