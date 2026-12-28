@@ -10,7 +10,7 @@ coverage/
 .env.*
 !.env.example
 
-# Real listing text never goes in this repo (see CLAUDE.md)
+# Real listing text never goes in this repo (see AGENTS.md)
 fixtures/private/
 
 # Copied in at pack time

@@ -20,6 +20,12 @@ claude mcp add austria-property -- npx -y austria-property-mcp
 
 On native Windows, wrap npx: `claude mcp add austria-property -- cmd /c npx -y austria-property-mcp`.
 
+**Codex:**
+
+```bash
+codex mcp add austria-property -- npx -y austria-property-mcp
+```
+
 **Claude Desktop and other MCP clients** (`claude_desktop_config.json` or equivalent):
 
 ```json
@@ -35,7 +41,7 @@ On native Windows, wrap npx: `claude mcp add austria-property -- cmd /c npx -y a
 
 Requires Node.js 20 or later.
 
-**Hosted endpoint** (no install; stateless streamable HTTP):
+**Hosted endpoint** (no install; stateless): any MCP client that supports streamable HTTP can use `https://austria-property-mcp.jan-mastalier.workers.dev/mcp`. In Claude Code:
 
 ```bash
 claude mcp add --transport http austria-property-hosted https://austria-property-mcp.jan-mastalier.workers.dev/mcp

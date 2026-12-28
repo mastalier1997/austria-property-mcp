@@ -4,7 +4,7 @@ A deterministic underwriting engine for Austrian residential buy-to-let property
 
 > **Status: M4 — published.** The engine (acquisition costs, underwriting, rent-regulation check, rental income tax) is tested against verified rules (see [docs/rules.md](docs/rules.md)). The MCP server is on npm (`austria-property-mcp`) and runs as a free hosted endpoint on Cloudflare Workers. See [docs/plan.md](docs/plan.md) for the milestones and [docs/releasing.md](docs/releasing.md) for publishing.
 
-## Use it from Claude (MCP)
+## Use it from an AI agent (MCP)
 
 The server offers three read-only tools:
 
@@ -24,7 +24,13 @@ claude mcp add austria-property -- npx -y austria-property-mcp
 
 To run from a local checkout instead: `pnpm install && pnpm build`, then use `node <absolute path>/packages/mcp-server/dist/cli.js` as the command.
 
-**Claude Desktop:** add this to `claude_desktop_config.json` (Windows: `%APPDATA%\Claude\`, macOS: `~/Library/Application Support/Claude/`) and restart the app:
+**Codex:**
+
+```bash
+codex mcp add austria-property -- npx -y austria-property-mcp
+```
+
+**Claude Desktop and other MCP clients:** add this to the client's MCP config (Antigravity: `~/.gemini/config/mcp_config.json`; Claude Desktop: `claude_desktop_config.json`, Windows: `%APPDATA%\Claude\`, macOS: `~/Library/Application Support/Claude/`) and restart the app:
 
 ```json
 {
@@ -37,7 +43,7 @@ To run from a local checkout instead: `pnpm install && pnpm build`, then use `no
 }
 ```
 
-**Hosted endpoint** (no install; stateless streamable HTTP):
+**Hosted endpoint** (no install; stateless): any MCP client that supports streamable HTTP can use `https://austria-property-mcp.jan-mastalier.workers.dev/mcp`. In Claude Code:
 
 ```bash
 claude mcp add --transport http austria-property-hosted https://austria-property-mcp.jan-mastalier.workers.dev/mcp
