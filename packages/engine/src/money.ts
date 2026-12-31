@@ -43,6 +43,11 @@ export function divRoundSigned(numerator: bigint, denominator: bigint): bigint {
   return numerator < 0n ? -magnitude : magnitude;
 }
 
+/** A yearly amount per month, rounded to whole cents, ties away from zero. */
+export function monthlyCents(annualCents: Cents): Cents {
+  return Number(divRoundSigned(BigInt(annualCents), 12n));
+}
+
 /** cents × rate, rounded to whole cents. */
 export function applyRate(cents: Cents, rate: Ppm, rounding: Rounding): Cents {
   return Number(divRound(BigInt(cents) * BigInt(rate), PPM, rounding));
@@ -53,23 +58,28 @@ export function ceilToEuros(cents: Cents): number {
   return Number(divRound(BigInt(cents), 100n, "ceil"));
 }
 
+/** value × scale as an integer, or undefined if the value has more decimals than the scale holds. */
+function toScaledInteger(value: number, scale: number): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  const scaled = value * scale;
+  const integer = Math.round(scaled);
+  return Math.abs(scaled - integer) > 1e-6 ? undefined : integer;
+}
+
 /** Converts a euro amount with at most two decimals to cents. Returns undefined if invalid. */
 export function eurToCents(eur: number): Cents | undefined {
-  if (typeof eur !== "number" || !Number.isFinite(eur)) return undefined;
-  const scaled = eur * 100;
-  const cents = Math.round(scaled);
-  if (Math.abs(scaled - cents) > 1e-6) return undefined;
-  if (!Number.isSafeInteger(cents)) return undefined;
-  return cents;
+  const cents = toScaledInteger(eur, 100);
+  return Number.isSafeInteger(cents) ? cents : undefined;
 }
 
 /** Converts a percentage (e.g. 3.6) with at most four decimals to ppm. Returns undefined if invalid. */
 export function pctToPpm(pct: number): Ppm | undefined {
-  if (typeof pct !== "number" || !Number.isFinite(pct)) return undefined;
-  const scaled = pct * 10_000;
-  const ppm = Math.round(scaled);
-  if (Math.abs(scaled - ppm) > 1e-6) return undefined;
-  return ppm;
+  return toScaledInteger(pct, 10_000);
+}
+
+/** Converts a factor (e.g. 1.3) with at most six decimals to ppm. Returns undefined if invalid. */
+export function factorToPpm(factor: number): Ppm | undefined {
+  return toScaledInteger(factor, PPM_PER_UNIT);
 }
 
 /**
@@ -93,14 +103,18 @@ export function centsToEur(cents: Cents): number {
   return cents / 100;
 }
 
+/** "100,000": locale-independent, so output is deterministic. */
+export function formatCount(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 /** "€1,234.56" (or "-€1,234.56"). Locale-independent so output is deterministic. */
 export function formatEur(cents: Cents): string {
   const sign = cents < 0 ? "-" : "";
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = String(abs % 100).padStart(2, "0");
-  const grouped = String(euros).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${sign}€${grouped}.${rest}`;
+  return `${sign}€${formatCount(euros)}.${rest}`;
 }
 
 /** "3.5%" for 35_000 ppm. */

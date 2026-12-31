@@ -31,10 +31,10 @@ import type {
   UnderwriteResult,
 } from "../types.js";
 import { ENGINE_VERSION } from "../version.js";
-import { acquisitionCosts, DISCLAIMER, InputError, LIMITATIONS, type InputIssue } from "./acquisitionCosts.js";
+import { acquisitionCosts, DISCLAIMER, InputError, LIMITATIONS, readEur, type InputIssue } from "./acquisitionCosts.js";
 import { annuitySchedule, type AnnuitySchedule } from "./financing.js";
 import { AUSTRIAN_STATES, rentCap } from "./rentCap.js";
-import { classifyRentRegulation, type Ownership } from "./rentRegulation.js";
+import { classifyRentRegulation, OWNERSHIPS } from "./rentRegulation.js";
 import { cite, RuleTracker } from "./ruleTracker.js";
 import { rentalTax } from "./tax.js";
 
@@ -62,7 +62,6 @@ export const UNDERWRITE_LIMITATIONS: readonly string[] = Object.freeze([
   "The Richtwert cap is the base amount (Richtwert × floor area, less 25% for a fixed-term lease). Zuschläge and Abschläge for features, location, condition and Ausstattungskategorie are not computed, nor is the angemessener Mietzins. Kategorie D flats have a much lower cap that is not modelled.",
 ]);
 
-const OWNERSHIPS: readonly Ownership[] = ["condominium", "house", "wholeBuilding"];
 const MAX_RATE_PPM = 200_000; // 20%
 const MAX_TERM_YEARS = 50;
 
@@ -87,27 +86,15 @@ interface Normalised {
 const TAX_KEYS = ["otherTaxableIncome", "landSharePct", "municipalityInhabitants", "averageLandPricePerM2"];
 
 function normalise(input: UnderwriteInput, issues: InputIssue[]): Normalised {
-  const amount = (path: string, value: unknown, allowZero: boolean): Cents => {
-    const cents = typeof value === "number" ? eurToCents(value) : undefined;
-    if (cents === undefined) {
-      issues.push({ path, message: "must be a number in EUR with at most two decimals" });
-      return 0;
-    }
-    if (cents < 0 || (!allowZero && cents === 0)) {
-      issues.push({ path, message: allowZero ? "must not be negative" : "must be greater than 0" });
-    }
-    return cents;
-  };
-
   // Rent
   let rentCents = 0;
   let operatingCostsCents = 0;
   if (typeof input.rent !== "object" || input.rent === null) {
     issues.push({ path: "rent", message: "must be an object with netColdMonthly" });
   } else {
-    rentCents = amount("rent.netColdMonthly", input.rent.netColdMonthly, false);
+    rentCents = readEur(issues, "rent.netColdMonthly", input.rent.netColdMonthly, false);
     if (input.rent.operatingCostsMonthly !== undefined) {
-      operatingCostsCents = amount("rent.operatingCostsMonthly", input.rent.operatingCostsMonthly, true);
+      operatingCostsCents = readEur(issues, "rent.operatingCostsMonthly", input.rent.operatingCostsMonthly, true);
     }
     if (input.rent.fixedTerm !== undefined && typeof input.rent.fixedTerm !== "boolean") {
       issues.push({ path: "rent.fixedTerm", message: "must be true, false or omitted" });
@@ -156,10 +143,10 @@ function normalise(input: UnderwriteInput, issues: InputIssue[]): Normalised {
       issues.push({ path: "ownerCosts", message: "must be an object or omitted" });
     } else {
       if (input.ownerCosts.reserveFundMonthly !== undefined) {
-        reserveCents = amount("ownerCosts.reserveFundMonthly", input.ownerCosts.reserveFundMonthly, true);
+        reserveCents = readEur(issues, "ownerCosts.reserveFundMonthly", input.ownerCosts.reserveFundMonthly, true);
       }
       if (input.ownerCosts.maintenanceMonthly !== undefined) {
-        maintenanceCents = amount("ownerCosts.maintenanceMonthly", input.ownerCosts.maintenanceMonthly, true);
+        maintenanceCents = readEur(issues, "ownerCosts.maintenanceMonthly", input.ownerCosts.maintenanceMonthly, true);
       }
     }
   }
@@ -187,7 +174,7 @@ function normalise(input: UnderwriteInput, issues: InputIssue[]): Normalised {
       for (const key of Object.keys(t)) {
         if (!TAX_KEYS.includes(key)) issues.push({ path: `tax.${key}`, message: `unknown field; expected one of ${TAX_KEYS.join(", ")}` });
       }
-      if (t.otherTaxableIncome !== undefined) tax.otherIncomeCents = amount("tax.otherTaxableIncome", t.otherTaxableIncome, true);
+      if (t.otherTaxableIncome !== undefined) tax.otherIncomeCents = readEur(issues, "tax.otherTaxableIncome", t.otherTaxableIncome, true);
       if (t.landSharePct !== undefined) {
         const ppm = typeof t.landSharePct === "number" ? pctToPpm(t.landSharePct) : undefined;
         if (ppm === undefined || ppm < 0 || ppm > PPM_PER_UNIT) {
@@ -204,7 +191,7 @@ function normalise(input: UnderwriteInput, issues: InputIssue[]): Normalised {
           tax.inhabitants = v;
         }
       }
-      if (t.averageLandPricePerM2 !== undefined) tax.landPriceCents = amount("tax.averageLandPricePerM2", t.averageLandPricePerM2, true);
+      if (t.averageLandPricePerM2 !== undefined) tax.landPriceCents = readEur(issues, "tax.averageLandPricePerM2", t.averageLandPricePerM2, true);
     }
   }
 

@@ -1,7 +1,6 @@
-import { SOURCES } from "../citations.js";
+import { MAKLER, SOURCES } from "../citations.js";
 import type { Rule } from "./types.js";
 
-const MAKLER = "Standes- und Ausübungsregeln für Immobilienmakler";
 const NOTE =
   "BGBl. Nr. 297/1996; § 15 Abs. 2 rates in force since 2002-01-01 (BGBl. II Nr. 490/2001). " +
   "The cap applies per party and excludes USt (§ 12 Abs. 1).";

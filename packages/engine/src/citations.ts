@@ -38,7 +38,7 @@ export const SOURCES = {
   bfgReserve2014: "https://linda.lindeverlag.at/Dokument/153221/",
 } as const;
 
-const MAKLER = "Standes- und Ausübungsregeln für Immobilienmakler";
+export const MAKLER = "Standes- und Ausübungsregeln für Immobilienmakler";
 
 /** Citations for methods (rounding, cap logic) rather than single values. */
 export const METHOD_CITATIONS = {

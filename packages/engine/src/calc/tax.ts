@@ -4,8 +4,10 @@ import {
   centsToEur,
   divRound,
   divRoundSigned,
+  formatCount,
   formatEur,
   formatPpm,
+  monthlyCents,
   PPM_PER_UNIT,
   type Cents,
   type Ppm,
@@ -26,9 +28,6 @@ import { cite, type RuleTracker } from "./ruleTracker.js";
 
 /** Years shown in TaxResult.years. */
 export const TAX_YEARS_SHOWN = 5;
-
-/** "100,000": locale-independent, so output is deterministic. */
-const formatCount = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 // ---------------------------------------------------------------------------
 // Land share (Grundanteilverordnung 2016)
@@ -396,7 +395,7 @@ export function rentalTax(input: TaxCalculationInput): TaxCalculation {
   }
 
   const year1 = years[0]!;
-  const monthlyAfterTax = Number(divRoundSigned(BigInt(year1.cashFlowAfterTaxCents), 12n));
+  const monthlyAfterTax = monthlyCents(year1.cashFlowAfterTaxCents);
   const calculation = tariff
     ? `Tax = § 33 tariff ${tariff.year} on (${formatEur(other)} other income + rental result) − tariff on the other income alone, each rounded to the cent; the same tariff for every year.`
     : `Tax = rental result × ${formatPpm(input.marginalRatePpm)} (flat marginal rate), rounded to the cent; a loss saves tax on other income at the same rate.`;

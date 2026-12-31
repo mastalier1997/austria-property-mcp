@@ -12,6 +12,7 @@ import {
   centsToEur,
   divRound,
   eurToCents,
+  factorToPpm,
   formatEur,
   formatPpm,
   PPM_PER_UNIT,
@@ -49,6 +50,19 @@ export class InputError extends Error {
   }
 }
 
+/** Reads a EUR input as cents and records what is wrong with it under `path`. */
+export function readEur(issues: InputIssue[], path: string, value: unknown, allowZero: boolean): Cents {
+  const cents = typeof value === "number" ? eurToCents(value) : undefined;
+  if (cents === undefined) {
+    issues.push({ path, message: "must be a number in EUR with at most two decimals" });
+    return 0;
+  }
+  if (cents < 0 || (!allowZero && cents === 0)) {
+    issues.push({ path, message: allowZero ? "must not be negative" : "must be greater than 0" });
+  }
+  return cents;
+}
+
 export const LIMITATIONS: readonly string[] = Object.freeze([
   "Assumes an arm's-length purchase from a third party (entgeltlicher Erwerb). Transfers within the family or below full value follow different Grunderwerbsteuer rules.",
   "The purchase price is the base for all taxes and fees. Separately priced furniture or fittings, assumed liabilities and similar adjustments are not modelled.",
@@ -72,16 +86,8 @@ interface NormalisedInput {
 function normalise(input: AcquisitionCostsInput): NormalisedInput {
   const issues: InputIssue[] = [];
   const amount = (path: string, value: unknown, allowZero: boolean): Cents => {
-    const cents = typeof value === "number" ? eurToCents(value) : undefined;
-    if (cents === undefined) {
-      issues.push({ path, message: "must be a number in EUR with at most two decimals" });
-      return 0;
-    }
-    if (cents < 0 || (!allowZero && cents === 0)) {
-      issues.push({ path, message: allowZero ? "must not be negative" : "must be greater than 0" });
-    } else if (cents > MAX_AMOUNT_CENTS) {
-      issues.push({ path, message: "must not exceed €1,000,000,000" });
-    }
+    const cents = readEur(issues, path, value, allowZero);
+    if (cents > MAX_AMOUNT_CENTS) issues.push({ path, message: "must not exceed €1,000,000,000" });
     return cents;
   };
 
@@ -171,12 +177,6 @@ function normalise(input: AcquisitionCostsInput): NormalisedInput {
 
   if (issues.length > 0) throw new InputError(issues);
   return { date, priceCents, broker, financing, assumptions, assumptionsDefaulted };
-}
-
-function factorToPpm(factor: number): Ppm | undefined {
-  const scaled = factor * PPM_PER_UNIT;
-  const ppm = Math.round(scaled);
-  return Math.abs(scaled - ppm) > 1e-6 ? undefined : ppm;
 }
 
 /** Court fee: base rounded up to whole euros, percentage fee rounded up to whole euros (§ 6 Abs. 2 GGG). */

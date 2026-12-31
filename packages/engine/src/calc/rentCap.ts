@@ -19,18 +19,6 @@ export const AUSTRIAN_STATES = [
 /** Bundesland, in lowercase ASCII (ä → ae, ö → oe). */
 export type AustrianState = (typeof AUSTRIAN_STATES)[number];
 
-const RICHTWERT_RULE: Record<AustrianState, RuleId> = {
-  burgenland: "at.richtwert.burgenland",
-  kaernten: "at.richtwert.kaernten",
-  niederoesterreich: "at.richtwert.niederoesterreich",
-  oberoesterreich: "at.richtwert.oberoesterreich",
-  salzburg: "at.richtwert.salzburg",
-  steiermark: "at.richtwert.steiermark",
-  tirol: "at.richtwert.tirol",
-  vorarlberg: "at.richtwert.vorarlberg",
-  wien: "at.richtwert.wien",
-};
-
 /**
  * - "richtwert": the Richtwert applies; the base amount is computed
  * - "angemessen": the angemessener Hauptmietzins applies instead (§ 16 Abs. 1 MRG); not computed
@@ -136,7 +124,7 @@ export function rentCap(input: RentCapInput, rules: RuleTracker): RentCap {
 
   let richtwert;
   try {
-    richtwert = rules.numeric(RICHTWERT_RULE[state]);
+    richtwert = rules.numeric(`at.richtwert.${state}`);
   } catch (error) {
     if (!(error instanceof RuleNotCoveredError)) throw error;
     return empty(

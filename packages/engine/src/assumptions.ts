@@ -3,7 +3,9 @@
  * not set by law, so each one documents where its default comes from.
  */
 
-export type GrundbuchFiling = "electronic" | "paper";
+export const GRUNDBUCH_FILINGS = ["electronic", "paper"] as const;
+
+export type GrundbuchFiling = (typeof GRUNDBUCH_FILINGS)[number];
 
 export interface AcquisitionAssumptions {
   /** Contract drafting and Treuhand by lawyer or notary, % of purchase price, excluding USt. */
@@ -57,7 +59,7 @@ export const ACQUISITION_ASSUMPTIONS: {
   },
   grundbuchFiling: {
     default: "electronic",
-    allowed: ["electronic", "paper"],
+    allowed: GRUNDBUCH_FILINGS,
     description:
       "Lawyers and notaries file electronically (ERV) and pay by Abbuchung und Einziehung, which reduces " +
       "the ownership registration fee (TP 9 Anm. 6 GGG). Paper filing adds a surcharge (TP 9 Anm. 1a GGG).",
@@ -131,22 +133,18 @@ export const OPERATING_ASSUMPTIONS: {
   },
 };
 
+/** The default of every assumption, in the order they are defined. */
+function defaultsOf<T>(definitions: { [K in keyof T]: AssumptionDefinition<T[K]> }): T {
+  const entries = Object.entries<AssumptionDefinition<unknown>>(definitions);
+  return Object.fromEntries(entries.map(([id, definition]) => [id, definition.default])) as T;
+}
+
 export function defaultOperatingAssumptions(): OperatingAssumptions {
-  return {
-    vacancyPct: OPERATING_ASSUMPTIONS.vacancyPct.default,
-    maintenancePctPerYear: OPERATING_ASSUMPTIONS.maintenancePctPerYear.default,
-    managementPct: OPERATING_ASSUMPTIONS.managementPct.default,
-    marginalTaxRatePct: OPERATING_ASSUMPTIONS.marginalTaxRatePct.default,
-  };
+  return defaultsOf<OperatingAssumptions>(OPERATING_ASSUMPTIONS);
 }
 
 export type UnderwriteAssumptions = AcquisitionAssumptions & OperatingAssumptions;
 
 export function defaultAcquisitionAssumptions(): AcquisitionAssumptions {
-  return {
-    contractFeePct: ACQUISITION_ASSUMPTIONS.contractFeePct.default,
-    mortgageRegistrationFactor: ACQUISITION_ASSUMPTIONS.mortgageRegistrationFactor.default,
-    grundbuchFiling: ACQUISITION_ASSUMPTIONS.grundbuchFiling.default,
-    grundbuchApplications: ACQUISITION_ASSUMPTIONS.grundbuchApplications.default,
-  };
+  return defaultsOf<AcquisitionAssumptions>(ACQUISITION_ASSUMPTIONS);
 }

@@ -21,6 +21,7 @@ export { bracketRate, incomeTax, landShare, TAX_YEARS_SHOWN, tariffFor, type Lan
 export { AUSTRIAN_STATES, rentCap, type AustrianState, type RentCap, type RentCapStatus } from "./calc/rentCap.js";
 export {
   BUILDING_YEAR_MARGIN,
+  OWNERSHIPS,
   type Ownership,
   type RentRegulation,
   type RentRegulationStatus,
@@ -45,6 +46,7 @@ export {
   ACQUISITION_ASSUMPTIONS,
   defaultAcquisitionAssumptions,
   defaultOperatingAssumptions,
+  GRUNDBUCH_FILINGS,
   OPERATING_ASSUMPTIONS,
   type AcquisitionAssumptions,
   type AssumptionDefinition,
@@ -57,7 +59,7 @@ export {
 
 export { METHOD_CITATIONS, SOURCES, type Citation } from "./citations.js";
 export { isIsoDate, type IsoDate } from "./dates.js";
-export { formatEur, formatPpm, type Cents, type Ppm } from "./money.js";
+export { formatEur, formatPpm, monthlyCents, type Cents, type Ppm } from "./money.js";
 
 export type {
   AcquisitionCostsInput,

@@ -2,7 +2,9 @@ import type { Citation } from "../citations.js";
 import type { IsoDate } from "../dates.js";
 import { cite, type RuleTracker } from "./ruleTracker.js";
 
-export type Ownership = "condominium" | "house" | "wholeBuilding";
+export const OWNERSHIPS = ["condominium", "house", "wholeBuilding"] as const;
+
+export type Ownership = (typeof OWNERSHIPS)[number];
 
 export interface RentRegulationInput {
   ownership?: Ownership;
