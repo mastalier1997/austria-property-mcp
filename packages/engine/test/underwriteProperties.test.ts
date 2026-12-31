@@ -1,9 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { underwrite, type UnderwriteInput } from "../src/index.js";
-
-const euros = (min: number, max: number) => fc.integer({ min: min * 100, max: max * 100 }).map((c) => c / 100);
-const pct = (max: number) => fc.integer({ min: 0, max: max * 100 }).map((n) => n / 100);
+import { euros, pct } from "./helpers.js";
 
 const input = fc
   .record({

@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { acquisitionCosts, type AcquisitionCostsInput } from "../src/index.js";
+import { goldenCases } from "./helpers.js";
 
 interface GoldenCase {
   name: string;
@@ -15,11 +14,7 @@ interface GoldenCase {
   };
 }
 
-const dir = join(import.meta.dirname, "../../../fixtures/golden/acquisition");
-const cases: GoldenCase[] = readdirSync(dir)
-  .filter((file) => file.endsWith(".json"))
-  .sort()
-  .map((file) => JSON.parse(readFileSync(join(dir, file), "utf8")) as GoldenCase);
+const cases = goldenCases<GoldenCase>("acquisition");
 
 describe("golden acquisition-cost cases", () => {
   it("has fixtures", () => {

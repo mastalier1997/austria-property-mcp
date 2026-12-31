@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { underwrite, type UnderwriteInput } from "../src/index.js";
+import { goldenCases } from "./helpers.js";
 
 interface GoldenUnderwrite {
   name: string;
@@ -52,11 +51,7 @@ interface GoldenUnderwrite {
   };
 }
 
-const dir = join(import.meta.dirname, "../../../fixtures/golden/underwrite");
-const cases: GoldenUnderwrite[] = readdirSync(dir)
-  .filter((file) => file.endsWith(".json"))
-  .sort()
-  .map((file) => JSON.parse(readFileSync(join(dir, file), "utf8")) as GoldenUnderwrite);
+const cases = goldenCases<GoldenUnderwrite>("underwrite");
 
 describe("golden underwriting cases", () => {
   it("has fixtures", () => {

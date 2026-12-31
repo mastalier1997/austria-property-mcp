@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InputError, RuleNotCoveredError, underwrite, type UnderwriteInput } from "../src/index.js";
-
-const BASE: UnderwriteInput = {
-  valuationDate: "2026-10-18",
-  purchasePrice: 250_000,
-  broker: { commissionPct: 3, sellerPaysCommission: true },
-  financing: { loanAmount: 160_000, ratePct: 3.8, termYears: 25 },
-  property: { livingAreaM2: 60, ownership: "condominium", buildingPermitDate: "1990-01-01" },
-  rent: { netColdMonthly: 1_000, operatingCostsMonthly: 180 },
-};
+import { BASE_UNDERWRITE as BASE } from "./helpers.js";
 
 const line = (input: UnderwriteInput, id: string) => underwrite(input).operating.find((l) => l.id === id);
 

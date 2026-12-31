@@ -2,9 +2,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { incomeTax, tariffFor, underwrite, type UnderwriteInput } from "../src/index.js";
 import { RuleTracker } from "../src/calc/ruleTracker.js";
+import { euros, pct } from "./helpers.js";
 
-const euros = (min: number, max: number) => fc.integer({ min: min * 100, max: max * 100 }).map((c) => c / 100);
-const pct = (max: number) => fc.integer({ min: 0, max: max * 100 }).map((n) => n / 100);
 const tariffs = ["2025-06-30", "2026-10-18", "2027-06-30"].map((d) => tariffFor(new RuleTracker(d)));
 
 const input = fc

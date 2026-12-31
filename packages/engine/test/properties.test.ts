@@ -1,12 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { acquisitionCosts, type AcquisitionCostsInput } from "../src/index.js";
+import { pct } from "./helpers.js";
 
 const dates = fc.constantFrom("2025-04-01", "2026-07-31", "2026-08-01", "2026-10-18");
 /** Prices from €1,000 to €20,000,000, in cents. */
 const priceCents = fc.integer({ min: 100_000, max: 2_000_000_000 });
-/** Percentages with two decimals, e.g. 3.57. */
-const pct = (max: number) => fc.integer({ min: 0, max: max * 100 }).map((n) => n / 100);
 
 const input = fc
   .record({
