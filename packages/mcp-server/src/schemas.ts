@@ -3,9 +3,18 @@
  * field for the agent; range checks and legal limits stay in the engine, which
  * reports every problem at once.
  */
-import { AUSTRIAN_STATES } from "@austria-property/engine";
+import {
+  ACQUISITION_ASSUMPTIONS,
+  AUSTRIAN_STATES,
+  GRUNDBUCH_FILINGS,
+  OPERATING_ASSUMPTIONS,
+  OWNERSHIPS,
+} from "@austria-property/engine";
 import { z } from "zod";
 import { DETAILS } from "./shape.js";
+
+const { contractFeePct, mortgageRegistrationFactor, grundbuchFiling, grundbuchApplications } = ACQUISITION_ASSUMPTIONS;
+const { vacancyPct, maintenancePctPerYear, managementPct, marginalTaxRatePct } = OPERATING_ASSUMPTIONS;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
@@ -48,45 +57,47 @@ const registeredMortgageAmount = z
   .number()
   
   .optional()
-  .describe("Mortgage amount registered in the land register, if known. Defaults to 1.3 × the loan.");
+  .describe(`Mortgage amount registered in the land register, if known. Defaults to ${mortgageRegistrationFactor.default} × the loan.`);
 
 const acquisitionAssumptionFields = {
   contractFeePct: z
     .number()
     .optional()
-    .describe("Lawyer/notary contract and escrow fee, % of price excl. VAT. Default 1.5 (typical range 1–3)."),
+    .describe(`Lawyer/notary contract and escrow fee, % of price excl. VAT. Default ${contractFeePct.default} (typical range 1–3).`),
   mortgageRegistrationFactor: z
     .number()
     .optional()
-    .describe("Registered mortgage as a multiple of the loan. Default 1.3."),
+    .describe(`Registered mortgage as a multiple of the loan. Default ${mortgageRegistrationFactor.default}.`),
   grundbuchFiling: z
-    .enum(["electronic", "paper"])
+    .enum(GRUNDBUCH_FILINGS)
     .optional()
-    .describe('How the land-register application is filed. Default "electronic" (lawyer or notary).'),
+    .describe(`How the land-register application is filed. Default "${grundbuchFiling.default}" (lawyer or notary).`),
   grundbuchApplications: z
     .number()
     .int()
     .optional()
-    .describe("Number of separate land-register applications. Default 1."),
+    .describe(`Number of separate land-register applications. Default ${grundbuchApplications.default}.`),
 };
 
 const operatingAssumptionFields = {
   vacancyPct: z
     .number()
     .optional()
-    .describe("Vacancy and rent loss, % of gross rent (rent + operating costs). Default 4."),
+    .describe(`Vacancy and rent loss, % of gross rent (rent + operating costs). Default ${vacancyPct.default}.`),
   maintenancePctPerYear: z
     .number()
     .optional()
-    .describe("Owner's maintenance, % per year of price plus acquisition costs. Default 0.2."),
+    .describe(`Owner's maintenance, % per year of price plus acquisition costs. Default ${maintenancePctPerYear.default}.`),
   managementPct: z
     .number()
     .optional()
-    .describe("Letting/management fees paid by the owner, % of net cold rent. Default 0 (self-managed)."),
+    .describe(`Letting/management fees paid by the owner, % of net cold rent. Default ${managementPct.default} (self-managed).`),
   marginalTaxRatePct: z
     .number()
     .optional()
-    .describe("Owner's marginal income tax rate in %, applied to the rental result. Default 40. Ignored when tax.otherTaxableIncome is given."),
+    .describe(
+      `Owner's marginal income tax rate in %, applied to the rental result. Default ${marginalTaxRatePct.default}. Ignored when tax.otherTaxableIncome is given.`,
+    ),
 };
 
 export const acquisitionInput = {
@@ -122,7 +133,7 @@ export const underwriteInput = {
     .object({
       livingAreaM2: z.number().optional().describe("Usable floor area (Nutzfläche) in m²."),
       ownership: z
-        .enum(["condominium", "house", "wholeBuilding"])
+        .enum(OWNERSHIPS)
         .optional()
         .describe("condominium = Eigentumswohnung (Wohnungseigentum); house = single-family house; wholeBuilding = entire rental building."),
       buildingPermitDate: isoDate
@@ -184,7 +195,9 @@ export const underwriteInput = {
         .describe("Average price of building land in the municipality, EUR per m². Under 400 in a town under 100,000 inhabitants → 20% land share."),
     })
     .optional()
-    .describe("Facts for the income tax on rent and the depreciation (AfA). Omit to use flagged defaults (40% marginal rate, 40% land share)."),
+    .describe(
+      `Facts for the income tax on rent and the depreciation (AfA). Omit to use flagged defaults (${marginalTaxRatePct.default}% marginal rate, 40% land share).`,
+    ),
   assumptions: z
     .object({ ...acquisitionAssumptionFields, ...operatingAssumptionFields })
     .optional()

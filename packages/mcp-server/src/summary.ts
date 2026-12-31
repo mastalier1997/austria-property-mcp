@@ -2,6 +2,7 @@
 import {
   formatEur,
   formatPpm,
+  monthlyCents,
   type AcquisitionCostsResult,
   type Flag,
   type Rule,
@@ -79,15 +80,13 @@ function rentCapLine(r: UnderwriteResult): string[] {
 
 function taxLines(r: UnderwriteResult): string[] {
   const t = r.tax;
-  // Half away from zero, like the engine.
-  const perMonth = (cents: number) => formatEur(Math.sign(cents) * Math.round(Math.abs(cents) / 12));
   const method =
     t.method === "tariff"
       ? `§ 33 tariff ${t.tariffYear} on ${formatEur(t.otherTaxableIncomeCents ?? 0)} other income, bracket ${t.marginalRatePct}%`
       : `flat ${t.marginalRatePct}% marginal rate`;
   const rows = t.years.map(
     (y) =>
-      `| ${y.year} | ${formatEur(y.resultCents)} | ${formatEur(y.taxCents)} | ${perMonth(y.cashFlowAfterTaxCents)} |`,
+      `| ${y.year} | ${formatEur(y.resultCents)} | ${formatEur(y.taxCents)} | ${formatEur(monthlyCents(y.cashFlowAfterTaxCents))} |`,
   );
   const l = t.liebhaberei;
   const liebhaberei =
